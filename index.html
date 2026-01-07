@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ReachGold-AI App (Complete)</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #000000;
+            --card-bg: #121212;
+            --primary-gold: #D4AF37;
+            --text-main: #FFFFFF;
+            --text-sub: #8E8E93;
+            --success: #30D158;
+            --danger: #FF453A;
+            --glass-bg: rgba(20, 20, 20, 0.95);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Noto Sans KR', 'Sarabun', sans-serif;
+            background-color: #222;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        /* --- Phone Frame --- */
+        .phone-frame {
+            width: 100%; max-width: 390px; height: 100%; max-height: 844px;
+            background-color: var(--bg-color); position: relative; overflow: hidden;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5); color: var(--text-main);
+        }
+        @media (min-width: 768px) {
+            .phone-frame { border-radius: 40px; height: 90vh; border: 8px solid #333; }
+        }
+
+        /* --- Splash Screen (Restored) --- */
+        #splash-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.8s ease-in-out;
+        }
+        
+        .splash-logo {
+            font-family: 'Cinzel', serif; font-size: 5rem; font-weight: 800;
+            background: linear-gradient(135deg, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            opacity: 0; transform: scale(0.8);
+            animation: logoEnter 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            letter-spacing: -3px; filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.3));
+        }
+        
+        .splash-text {
+            margin-top: 15px; font-size: 1rem; color: var(--text-sub); letter-spacing: 4px;
+            opacity: 0; animation: fadeUp 1s ease 0.8s forwards; font-family: 'Cinzel', serif;
+        }
+
+        @keyframes logoEnter { to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Toast --- */
+        #toast {
+            position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95); color: #000;
+            padding: 10px 20px; border-radius: 20px; font-weight: 600; font-size: 0.9rem;
+            opacity: 0; pointer-events: none; transition: 0.3s; z-index: 9000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        #toast.show { opacity: 1; top: 70px; }
+
+        /* --- App Structure --- */
+        .app-content { height: 100%; display: flex; flex-direction: column; opacity: 0; transition: opacity 0.5s; }
+        
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            overflow-y: auto; padding: 20px; padding-bottom: 100px;
+            background: var(--bg-color);
+            transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 10; scrollbar-width: none;
+        }
+        .screen::-webkit-scrollbar { display: none; }
+        .screen.active { transform: translateX(0); z-index: 10; }
+        .screen.sub-page { z-index: 20; background: #000; } 
+
+        /* --- Tab Bar --- */
+        .tab-bar {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 85px;
+            background: var(--glass-bg); backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex; justify-content: space-around; padding-top: 15px; z-index: 100;
+        }
+        .tab-item {
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            color: var(--text-sub); font-size: 0.7rem; cursor: pointer; transition: 0.3s;
+        }
+        .tab-item i { font-size: 1.4rem; transition: 0.3s; }
+        .tab-item.active { color: var(--primary-gold); }
+        .tab-item.active i { transform: translateY(-3px); text-shadow: 0 0 10px rgba(212,175,55,0.5); }
+
+        /* --- Components --- */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-top: 20px; }
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #333; border: 1px solid var(--primary-gold); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;}
+        .username { font-weight: 600; font-size: 1.1rem; }
+        
+        .card {
+            background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05); position: relative; overflow: hidden;
+        }
+        .gold-card { background: linear-gradient(135deg, #1C1C1E 0%, #000 100%); border: 1px solid rgba(212, 175, 55, 0.3); }
+        .portfolio-value { font-family: 'Cinzel', serif; font-size: 2.2rem; font-weight: 700; color: #fff; transition: color 0.3s;}
+        .chart-container { height: 180px; width: 100%; margin-top: 10px; }
+
+        .action-btn {
+            flex: 1; padding: 15px; border-radius: 18px; border: none; font-weight: 600; font-size: 1rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.1s;
+        }
+        .action-row { display: flex; gap: 15px; margin-bottom: 25px; }
+        .btn-buy { background: var(--primary-gold); color: #000; }
+        .btn-sell { background: rgba(255,255,255,0.1); color: #fff; }
+
+        /* List Items */
+        .list-header { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; display: flex; justify-content: space-between; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+        .item-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 15px; }
+        .item-info h4 { font-size: 1rem; margin-bottom: 3px; font-weight: 500; }
+        .item-info span { font-size: 0.8rem; color: var(--text-sub); }
+        .item-amount { text-align: right; }
+        .chevron { color: var(--text-sub); font-size: 0.9rem; }
+
+        /* Profile & Sub-page */
+        .profile-card { text-align: center; padding: 30px 20px; }
+        .profile-avatar-lg { width: 80px; height: 80px; border-radius: 50%; background: #333; border: 2px solid var(--primary-gold); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+        .kyc-badge { background: rgba(48, 209, 88, 0.2); color: var(--success); padding: 4px 10px; border-radius: 15px; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; }
+        
+        .sub-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; padding-top: 20px; font-size: 1.2rem; font-weight: 600; }
+        .back-btn { background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; }
+        .lang-option { padding: 15px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .lang-option.selected { color: var(--primary-gold); }
+        .lang-option.selected i { opacity: 1; }
+        .lang-check { opacity: 0; color: var(--primary-gold); }
+
+        /* Inputs */
+        .amount-input { width: 100%; background: transparent; border: none; border-bottom: 2px solid #333; font-size: 2.5rem; color: #fff; padding: 10px 0; font-family: 'Cinzel', serif; text-align: right; }
+        .amount-input:focus { outline: none; border-color: var(--primary-gold); }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Rewards */
+        .goldbits-circle { width: 180px; height: 180px; border-radius: 50%; border: 4px solid var(--card-bg); background: conic-gradient(var(--primary-gold) 0%, #333 0); margin: 0 auto 30px; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(212,175,55,0.2); transition: background 1s; }
+        .inner-circle { width: 160px; height: 160px; background: #000; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        
+        <!-- Splash Screen -->
+        <div id="splash-screen">
+            <div class="splash-logo">R</div>
+            <div class="splash-text">REACHGOLD</div>
+        </div>
+
+        <div id="toast"><i class="fas fa-check-circle" style="color:var(--success);"></i> <span id="toast-msg">Success</span></div>
+
+        <div class="app-content" id="app-content">
+            
+            <!-- HOME -->
+            <div class="screen active" id="home-screen">
+                <div class="header">
+                    <div class="user-profile">
+                        <div class="avatar">🦁</div>
+                        <div>
+                            <div class="greeting" data-key="greeting">Welcome,</div>
+                            <div class="username">VivLeoN</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-bell" style="font-size:1.2rem;"></i>
+                </div>
+
+                <div class="card gold-card">
+                    <div style="font-size:0.85rem; color:var(--text-sub); margin-bottom:5px;" data-key="total_val">Total Portfolio</div>
+                    <div class="portfolio-value" id="home-portfolio-val">$12,450.00</div>
+                    <div style="font-size:0.9rem; color:var(--success); margin-top:5px; display:flex; justify-content:space-between;">
+                        <span><i class="fas fa-arrow-up"></i> +2.4%</span>
+                        <span style="font-size:0.7rem; color:var(--primary-gold);"><i class="fas fa-circle" style="font-size:0.5rem; animation: blink 1s infinite;"></i> <span data-key="live">Live</span></span>
+                    </div>
+                    <div class="chart-container"><canvas id="goldChart"></canvas></div>
+                </div>
+
+                <div class="action-row">
+                    <button class="action-btn btn-buy" onclick="navTo('invest')"><i class="fas fa-plus"></i> <span data-key="btn_buy">Buy Gold</span></button>
+                    <button class="action-btn btn-sell"><i class="fas fa-minus"></i> <span data-key="btn_sell">Sell</span></button>
+                </div>
+
+                <div class="list-header">
+                    <span data-key="recent_act">Recent Activity</span>
+                    <span style="color:var(--primary-gold); font-size:0.9rem;" data-key="view_all">View All</span>
+                </div>
+                <div id="activity-list"></div>
+            </div>
+
+            <!-- INVEST -->
+            <div class="screen" id="invest-screen">
+                <div class="header"><div class="username" data-key="invest_title">Invest in Gold</div></div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size:0.9rem; color:var(--text-sub); margin-bottom:10px;" data-key="curr_price">Current Price (1g)</div>
+                    <div id="invest-price" style="font-family:'Cinzel'; font-size:2rem; font-weight:bold; color:var(--primary-gold);">$74.20</div>
+                </div>
+                <div style="margin-bottom:25px;">
+                    <label style="color:var(--text-sub); display:block; margin-bottom:10px;" data-key="buy_amt">Buy Amount (USD)</label>
+                    <div style="display:flex; align-items:center; border-bottom:1px solid #333;">
+                        <span style="font-size:1.5rem; color:var(--primary-gold);">$</span>
+                        <input type="number" class="amount-input" value="100" id="buy-input">
+                    </div>
+                    <div style="margin-top:10px; color:var(--text-sub); font-size:0.9rem; text-align:right;">
+                        ≈ <span id="est-grams" style="color:#fff;">1.34</span> g
+                    </div>
+                </div>
+                <div style="background:rgba(48,209,88,0.1); border:1px solid var(--success); border-radius:15px; padding:15px; display:flex; align-items:center; justify-content:space-between; margin-bottom:25px;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <i class="fas fa-shield-alt" style="font-size:1.5rem; color:var(--success);"></i>
+                        <div>
+                            <div style="font-weight:600; font-size:0.95rem;">ReachGuard™</div>
+                            <div style="font-size:0.75rem; color:var(--text-sub);" data-key="ins_desc">100% Principal Protection</div>
+                        </div>
+                    </div>
+                    <label class="switch"><input type="checkbox" id="insurance-toggle" checked><span class="slider"></span></label>
+                </div>
+                <div style="font-size:0.8rem; color:var(--text-sub); display:flex; justify-content:space-between; margin-bottom:10px;">
+                    <span data-key="fee">Fee (0.5%)</span><span id="fee-val">$0.50</span>
+                </div>
+                <div style="font-size:0.8rem; color:var(--success); display:flex; justify-content:space-between; margin-bottom:20px;">
+                    <span data-key="premium">Premium (1.5%)</span><span id="premium-val">$1.50</span>
+                </div>
+                <div style="font-size:1rem; color:#fff; display:flex; justify-content:space-between; margin-bottom:30px; font-weight:bold; border-top:1px solid #333; padding-top:15px;">
+                    <span data-key="total">Total</span><span id="total-cost" style="font-family:'Cinzel';">$102.00</span>
+                </div>
+                <button class="action-btn btn-buy" style="width:100%;" onclick="executeBuy()" data-key="confirm_buy">Confirm Purchase</button>
+            </div>
+
+            <!-- REWARDS -->
+            <div class="screen" id="rewards-screen">
+                <div class="header">
+                    <div class="username" data-key="rewards_title">GoldBits Rewards</div>
+                    <div style="background:rgba(212,175,55,0.2); padding:5px 10px; border-radius:20px; color:var(--primary-gold); font-size:0.8rem; font-weight:bold;">Lv.3 Miner</div>
+                </div>
+                <div class="goldbits-circle" id="gb-circle">
+                    <div class="inner-circle">
+                        <i class="fas fa-coins" style="font-size:2rem; color:var(--primary-gold); margin-bottom:10px;"></i>
+                        <div class="portfolio-value" style="font-size:2rem;" id="gb-val">1,250</div>
+                        <div style="font-size:0.8rem; color:var(--text-sub);" data-key="total_gb">Total GoldBits</div>
+                    </div>
+                </div>
+                <div class="list-header"><span data-key="missions">Daily Missions</span></div>
+                <div class="card" style="display:flex; align-items:center; justify-content:space-between; padding:15px;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <div style="width:40px; height:40px; background:#222; border-radius:10px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-walking" style="color:var(--primary-gold);"></i></div>
+                        <div><div style="font-weight:600;" data-key="mis_walk">Walk 5,000 Steps</div><div style="font-size:0.8rem; color:var(--text-sub);">3,420 / 5,000</div></div>
+                    </div>
+                    <button style="background:none; border:1px solid #444; color:#fff; padding:5px 10px; border-radius:15px; font-size:0.8rem;" disabled data-key="status_prog">In Progress</button>
+                </div>
+                <div class="card" style="display:flex; align-items:center; justify-content:space-between; padding:15px;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <div style="width:40px; height:40px; background:#222; border-radius:10px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-book-open" style="color:#3b82f6;"></i></div>
+                        <div><div style="font-weight:600;" data-key="mis_read">Read Market News</div><div style="font-size:0.8rem; color:var(--text-sub);" data-key="mis_read_sub">Learn & Earn</div></div>
+                    </div>
+                    <button onclick="claimReward(this, 10)" style="background:var(--primary-gold); border:none; color:#000; padding:5px 15px; border-radius:15px; font-size:0.8rem; font-weight:bold; cursor:pointer;" data-key="btn_claim">Claim +10</button>
+                </div>
+            </div>
+
+            <!-- PROFILE -->
+            <div class="screen" id="profile-screen">
+                <div class="header"><div class="username" data-key="profile_title">My Profile</div></div>
+                <div class="card profile-card">
+                    <div class="profile-avatar-lg">🦁</div>
+                    <h3 style="margin-bottom:5px;">VivLeoN</h3>
+                    <p style="text-align:center; font-size:0.8rem;">vivleon@reachgold.ai</p>
+                    <div class="kyc-badge"><i class="fas fa-check-circle"></i> <span data-key="kyc_verified">Verified Investor</span></div>
+                </div>
+                <div class="list-header"><span data-key="settings">Settings</span></div>
+                <div class="list-item" onclick="openSubPage('language')">
+                    <div style="display:flex; align-items:center;"><div class="item-icon"><i class="fas fa-globe"></i></div><div class="item-info"><h4 data-key="menu_lang">Language</h4><span id="current-lang-display">English</span></div></div><i class="fas fa-chevron-right chevron"></i>
+                </div>
+                <div class="list-item"><div style="display:flex; align-items:center;"><div class="item-icon"><i class="fas fa-lock"></i></div><div class="item-info"><h4 data-key="menu_sec">Security</h4><span data-key="menu_sec_sub">2FA & Biometrics</span></div></div><i class="fas fa-chevron-right chevron"></i></div>
+                <div class="list-item"><div style="display:flex; align-items:center;"><div class="item-icon"><i class="fas fa-headset"></i></div><div class="item-info"><h4 data-key="menu_help">Help Center</h4><span data-key="menu_help_sub">FAQ & Support</span></div></div><i class="fas fa-chevron-right chevron"></i></div>
+            </div>
+
+            <!-- SUB PAGE: LANGUAGE -->
+            <div class="screen sub-page" id="sub-language">
+                <div class="sub-header">
+                    <button class="back-btn" onclick="closeSubPage()"><i class="fas fa-arrow-left"></i></button>
+                    <span data-key="lang_select">Select Language</span>
+                </div>
+                <div class="card">
+                    <div class="lang-option selected" onclick="setAppLanguage('en', this)"><span>English</span> <i class="fas fa-check lang-check"></i></div>
+                    <div class="lang-option" onclick="setAppLanguage('th', this)"><span>ไทย (Thai)</span> <i class="fas fa-check lang-check"></i></div>
+                    <div class="lang-option" onclick="setAppLanguage('kr', this)"><span>한국어 (Korean)</span> <i class="fas fa-check lang-check"></i></div>
+                </div>
+            </div>
+
+            <!-- TAB BAR -->
+            <div class="tab-bar">
+                <div class="tab-item active" onclick="navTo('home')"><i class="fas fa-home"></i><span data-key="tab_home">Home</span></div>
+                <div class="tab-item" onclick="navTo('invest')"><i class="fas fa-chart-line"></i><span data-key="tab_invest">Invest</span></div>
+                <div class="tab-item" onclick="navTo('rewards')"><i class="fas fa-gift"></i><span data-key="tab_rewards">Rewards</span></div>
+                <div class="tab-item" onclick="navTo('profile')"><i class="fas fa-user"></i><span data-key="tab_profile">Profile</span></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Translations ---
+        const translations = {
+            en: { greeting: "Welcome,", total_val: "Total Portfolio", live: "Live", btn_buy: "Buy Gold", btn_sell: "Sell", recent_act: "Recent Activity", view_all: "View All", invest_title: "Invest in Gold", curr_price: "Current Price (1g)", buy_amt: "Buy Amount (USD)", ins_desc: "100% Principal Protection", fee: "Fee (0.5%)", premium: "Premium (1.5%)", total: "Total", confirm_buy: "Confirm Purchase", rewards_title: "GoldBits Rewards", total_gb: "Total GoldBits", missions: "Daily Missions", mis_walk: "Walk 5,000 Steps", status_prog: "In Progress", mis_read: "Read Market News", mis_read_sub: "Learn & Earn", btn_claim: "Claim +10", profile_title: "My Profile", kyc_verified: "Verified Investor", settings: "Settings", menu_lang: "Language", menu_sec: "Security", menu_sec_sub: "2FA & Biometrics", menu_help: "Help Center", menu_help_sub: "FAQ & Support", lang_select: "Select Language", tab_home: "Home", tab_invest: "Invest", tab_rewards: "Rewards", tab_profile: "Profile", toast_buy: "Gold Purchased!", toast_claim: "GoldBits Claimed!" },
+            th: { greeting: "ยินดีต้อนรับ,", total_val: "มูลค่าพอร์ตลงทุน", live: "สด", btn_buy: "ซื้อทอง", btn_sell: "ขาย", recent_act: "กิจกรรมล่าสุด", view_all: "ดูทั้งหมด", invest_title: "ลงทุนในทองคำ", curr_price: "ราคาทอง (1g)", buy_amt: "จำนวนเงินซื้อ (USD)", ins_desc: "คุ้มครองเงินต้น 100%", fee: "ค่าธรรมเนียม (0.5%)", premium: "เบี้ยประกัน (1.5%)", total: "รวมทั้งหมด", confirm_buy: "ยืนยันการซื้อ", rewards_title: "รางวัล GoldBits", total_gb: "GoldBits ทั้งหมด", missions: "ภารกิจรายวัน", mis_walk: "เดิน 5,000 ก้าว", status_prog: "กำลังดำเนินการ", mis_read: "อ่านข่าวตลาด", mis_read_sub: "เรียนรู้และรับรางวัล", btn_claim: "รับ +10", profile_title: "โปรไฟล์ของฉัน", kyc_verified: "ยืนยันตัวตนแล้ว", settings: "ตั้งค่า", menu_lang: "ภาษา", menu_sec: "ความปลอดภัย", menu_sec_sub: "2FA & ไบโอเมตริกซ์", menu_help: "ศูนย์ช่วยเหลือ", menu_help_sub: "FAQ & สนับสนุน", lang_select: "เลือกภาษา", tab_home: "หน้าหลัก", tab_invest: "ลงทุน", tab_rewards: "รางวัล", tab_profile: "โปรไฟล์", toast_buy: "ซื้อทองเรียบร้อย!", toast_claim: "รับ GoldBits แล้ว!" },
+            kr: { greeting: "반갑습니다,", total_val: "총 자산 가치", live: "실시간", btn_buy: "금 매수", btn_sell: "매도", recent_act: "최근 활동", view_all: "전체보기", invest_title: "금 투자하기", curr_price: "현재 시세 (1g)", buy_amt: "매수 금액 (USD)", ins_desc: "7일간 원금 100% 방어", fee: "거래 수수료 (0.5%)", premium: "보험료 (1.5%)", total: "총 결제 금액", confirm_buy: "매수 확정", rewards_title: "GoldBits 리워드", total_gb: "보유 GoldBits", missions: "일일 미션", mis_walk: "5,000보 걷기", status_prog: "진행중", mis_read: "시장 뉴스 읽기", mis_read_sub: "금 시장 동향 파악하기", btn_claim: "받기 +10", profile_title: "내 정보", kyc_verified: "인증된 투자자", settings: "설정", menu_lang: "언어 설정", menu_sec: "보안", menu_sec_sub: "2FA 및 생체인증", menu_help: "고객 센터", menu_help_sub: "FAQ 및 지원", lang_select: "언어 선택", tab_home: "홈", tab_invest: "투자", tab_rewards: "리워드", tab_profile: "내 정보", toast_buy: "금 매수 완료!", toast_claim: "GoldBits 획득!" }
+        };
+
+        let currentLang = 'kr';
+        const state = { cash: 5000.00, goldGrams: 100.5, goldBits: 1250, currentPrice: 74.20, chartData: [73.8, 73.9, 74.0, 73.8, 74.1, 74.2] };
+        let goldChart;
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splash-screen').style.display = 'none';
+                    document.querySelector('.app-content').style.opacity = '1';
+                    initChart();
+                }, 800);
+            }, 2500);
+            updatePortfolio(); startMarketSimulation(); setAppLanguage('kr');
+            document.getElementById('buy-input').addEventListener('input', calculateInvest);
+            document.getElementById('insurance-toggle').addEventListener('change', calculateInvest);
+        });
+
+        function navTo(screenId) {
+            document.querySelectorAll('.screen:not(.sub-page)').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId + '-screen').classList.add('active');
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            const tabMap = { 'home':0, 'invest':1, 'rewards':2, 'profile':3 };
+            if(tabMap[screenId] !== undefined) document.querySelectorAll('.tab-item')[tabMap[screenId]].classList.add('active');
+            if(screenId === 'invest') calculateInvest();
+        }
+
+        function openSubPage(pageId) { document.getElementById('sub-' + pageId).classList.add('active'); }
+        function closeSubPage() { document.querySelectorAll('.sub-page').forEach(s => s.classList.remove('active')); }
+
+        function setAppLanguage(lang, el) {
+            currentLang = lang; const t = translations[lang];
+            document.querySelectorAll('[data-key]').forEach(elem => { if(t[elem.getAttribute('data-key')]) elem.innerText = t[elem.getAttribute('data-key')]; });
+            const langName = lang === 'en' ? 'English' : (lang === 'th' ? 'ไทย' : '한국어');
+            document.getElementById('current-lang-display').innerText = langName;
+            if(el) { document.querySelectorAll('.lang-option').forEach(o => { o.classList.remove('selected'); o.querySelector('i').style.opacity = '0'; }); el.classList.add('selected'); el.querySelector('i').style.opacity = '1'; setTimeout(closeSubPage, 300); }
+        }
+
+        function calculateInvest() {
+            const amount = parseFloat(document.getElementById('buy-input').value) || 0;
+            const insuranceOn = document.getElementById('insurance-toggle').checked;
+            const fee = amount * 0.005; const premium = insuranceOn ? amount * 0.015 : 0; const total = amount + fee + premium; const grams = amount / state.currentPrice;
+            document.getElementById('est-grams').innerText = grams.toFixed(2);
+            document.getElementById('fee-val').innerText = "$" + fee.toFixed(2);
+            document.getElementById('premium-val').innerText = "$" + premium.toFixed(2);
+            document.getElementById('total-cost').innerText = "$" + total.toFixed(2);
+        }
+
+        function executeBuy() {
+            const amount = parseFloat(document.getElementById('buy-input').value);
+            if(!amount || amount <= 0) return;
+            state.goldGrams += amount / state.currentPrice;
+            const item = document.createElement('div'); item.className = 'list-item';
+            item.innerHTML = `<div style="display:flex; align-items:center;"><div class="item-icon" style="color:var(--success);"><i class="fas fa-shopping-bag"></i></div><div class="item-info"><h4>${translations[currentLang].btn_buy}</h4><span>${(amount/state.currentPrice).toFixed(2)}g @ $${state.currentPrice.toFixed(2)}</span></div></div><div class="item-amount"><span class="val">+$${amount.toFixed(2)}</span><span class="sub">Just now</span></div>`;
+            const list = document.getElementById('activity-list'); list.insertBefore(item, list.firstChild);
+            showToast(translations[currentLang].toast_buy); updatePortfolio(); navTo('home');
+        }
+
+        function claimReward(btn, points) {
+            state.goldBits += points; document.getElementById('gb-val').innerText = state.goldBits.toLocaleString();
+            btn.style.background = 'none'; btn.style.border = '1px solid #444'; btn.style.color = '#fff'; btn.innerHTML = '<i class="fas fa-check"></i>'; btn.disabled = true;
+            showToast(translations[currentLang].toast_claim);
+            document.getElementById('gb-circle').style.background = `conic-gradient(var(--primary-gold) ${(state.goldBits % 1000)/10}%, #333 0)`;
+        }
+
+        function updatePortfolio() {
+            const val = state.goldGrams * state.currentPrice;
+            const el = document.getElementById('home-portfolio-val');
+            el.innerText = "$" + val.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            el.style.color = '#fff'; setTimeout(() => el.style.color = '#fff', 300);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast'); t.innerHTML = `<i class="fas fa-check-circle" style="color:var(--success);"></i> <span>${msg}</span>`;
+            t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function startMarketSimulation() {
+            setInterval(() => {
+                state.currentPrice += (Math.random() - 0.5) * 0.5; if(state.currentPrice < 70) state.currentPrice = 70;
+                document.getElementById('invest-price').innerText = "$" + state.currentPrice.toFixed(2);
+                state.chartData.shift(); state.chartData.push(state.currentPrice);
+                if(goldChart) { goldChart.data.datasets[0].data = state.chartData; goldChart.update(); }
+                updatePortfolio();
+            }, 3000);
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('goldChart').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 200); gradient.addColorStop(0, 'rgba(212, 175, 55, 0.5)'); gradient.addColorStop(1, 'rgba(212, 175, 55, 0.0)');
+            goldChart = new Chart(ctx, { type: 'line', data: { labels: ['1', '2', '3', '4', '5', 'Now'], datasets: [{ data: state.chartData, borderColor: '#D4AF37', backgroundColor: gradient, borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } }, animation: { duration: 1000, easing: 'linear' } } });
+        }
+        
+        const styleSheet = document.createElement("style"); styleSheet.innerText = `@keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }`; document.head.appendChild(styleSheet);
+    </script>
+</body>
+</html>
